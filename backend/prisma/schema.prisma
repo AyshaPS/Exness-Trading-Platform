@@ -1,0 +1,68 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id
+  email     String   @unique
+  balance   Int      @default(500000)
+  orders    Order[]
+  createdAt DateTime @default(now())
+}
+
+model Order {
+  id         String   @id
+  userId     String
+  user       User     @relation(fields: [userId], references: [id])
+  assetId    String
+  asset      Asset    @relation(fields: [assetId], references: [id])
+
+  type       String
+  margin     Int
+  leverage   Int
+  slippage   Float?   // ✅ Added for trade price deviation
+  openPrice  Float?   // ✅ Use Float for precision (was Int)
+  closePrice Float?
+  pnl        Float?
+  status     String   @default("OPEN") // ✅ Helps identify open/closed orders
+
+  createdAt  DateTime @default(now())
+  closedAt   DateTime?
+}
+
+model Candle {
+  id        String   @id
+  timestamp Int
+  open      Float
+  close     Float
+  high      Float
+  low       Float
+  decimal   Int
+  assetId   String
+  asset     Asset    @relation(fields: [assetId], references: [id])
+}
+
+model Asset {
+  id        String   @id
+  name      String
+  symbol    String   @unique
+  buyPrice  Float
+  sellPrice Float
+  decimals  Int
+  imageUrl  String
+  orders    Order[]
+  candles   Candle[]
+  createdAt DateTime @default(now())
+}
+model Snapshot {
+  id          String   @id @default(cuid())
+  createdAt   DateTime @default(now())
+  openOrders  Json
+  balances    Json
+  offsetId    Int
+}
